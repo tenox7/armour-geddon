@@ -20,6 +20,12 @@
  * 2D write to the pixel under it and after its page was last on screen; otherwise
  * the 2D colour, so the sky, cockpit, HUD and sprites stay as they were.
  *
+ * The horizon (1BAA:4065) is not a polygon: the rows of the view above and below it
+ * are filled with one colour each, and each row it crosses is split at one x into
+ * two (1BAA:4300). In VGA, a probe at 4300 draws those rows again with the split
+ * on the exact line, so the horizon is a straight edge and not steps. Those rows'
+ * writes are 3D but still set the 2D colour (VGA_3D_BG).
+ *
  * The original fills the pixels from the leftmost to the rightmost edge pixel
  * inclusive, so a polygon covers the squares of its vertex pixels and everything
  * between them. Redrawn, it is the convex hull of those squares, which keeps one
@@ -49,6 +55,7 @@ static int bw = 1280, bh = 800;         /* buffer size */
 static Page pages[MAX_PAGES];
 static uint32_t shown_base = ~0u;       /* page on screen at the last check */
 static int redrawn;                     /* the shape being drawn was drawn again here */
+static int horizon;                     /* the horizon's split rows were drawn again here */
 static void copied(uint32_t dst, uint32_t src);
 
 /* Points are in 320x200 pixel units, pixel i spanning [i, i + 1). */
@@ -128,9 +135,12 @@ static int shown_row(int ly, const uint8_t *screen, struct EgaShown **out)
     return n;
 }
 
-/* vga_3d: is the write being made part of a shape drawn again here? */
+/* vga_3d: is the write being made part of a shape drawn again here? The horizon's
+ * rows keep the 2D colour up to date: the bands fill those pixels with the same
+ * colours in later frames, and writes that change nothing are not recorded. */
 static int writing_3d(void)
 {
+    if (horizon && cpu.cs == SEG_LOADER && cpu.ip >= 0x4369 && cpu.ip < 0x43D4) return VGA_3D_BG;   /* VGA rows */
     if (!redrawn || cpu.cs != SEG_MAIN) return 0;
     return (cpu.ip >= 0x7B08 && cpu.ip < 0x7D36) || (cpu.ip >= 0x83A0 && cpu.ip < 0x8501) ||
            (cpu.ip >= 0x86E1 && cpu.ip < 0x878A);
@@ -288,6 +298,7 @@ void enhanced_enable(int on)
     poly.n = 0;
     exact.n = 0;
     redrawn = 0;
+    horizon = 0;
     ega.lin = 0;
     rt_watch_len = 0;
     vga_3d = on ? writing_3d : NULL;
@@ -381,20 +392,29 @@ static uint32_t draw_page_base(void)
     return (((uint32_t)(seg - 0xA000) << 4) + rw(SEG_DATA, table)) * 4 & (VGA_PIXELS - 1);
 }
 
-/* A shape starts: it gets a serial, and if its points (n of them, none to leave it
- * as it is drawn) are given, it is drawn again into the buffer of the page the game
- * draws on, as the hull of the pixel squares around the points. */
-static void draw_shape(const Pt *v, int n, uint16_t colour)
+/* A shape starts: a new serial, and a page flip since the last one is noticed. */
+static uint32_t begin_shape(void)
 {
     uint32_t serial = next_serial();
     redrawn = 0;
-    if (!enabled) return;
+    horizon = 0;
+    if (!enabled) return serial;
     uint32_t shown = display_base();    /* a flip: the page that was shown is drawn on now */
     if (shown != shown_base) {
         Page *old = page_at(shown_base, 0);
         if (old) old->shown_until = serial - 1;
         shown_base = shown;
     }
+    return serial;
+}
+
+/* A shape starts: it gets a serial, and if its points (n of them, none to leave it
+ * as it is drawn) are given, it is drawn again into the buffer of the page the game
+ * draws on, as the hull of the pixel squares around the points. */
+static void draw_shape(const Pt *v, int n, uint16_t colour)
+{
+    uint32_t serial = begin_shape();
+    if (!enabled) return;
     uint16_t seg = rw(SEG_MAIN, 0x1308), table = rw(SEG_MAIN, 0x130A);
     uint32_t *buf;
     if (rw(SEG_MAIN, 0x130C) == 1) {    /* EGA: the RAM buffer */
@@ -510,6 +530,37 @@ static void copied(uint32_t dst, uint32_t src)
             o[x] = (e >> 9) > from->shown_until ? e : 0;
         }
     }
+}
+
+/* 1BAA:4300: the [22E0] rows the horizon crosses are about to be filled from the
+ * screen offset DI of the page at [1958]. Row k is split at x = [22D4] + k * ([22CC] -
+ * [22D4]) / [22E0] (16.16 steps): the colour [SI] left of it, [SI + 1] from it on (VGA,
+ * 1BAA:4378). They are drawn again with the split on the line through those points
+ * at the rows' centres, and the original's writes count as 3D. EGA is left as it is. */
+void enhanced_probe_horizon(void)
+{
+    if (!enabled || rw(SEG_DATA, 0x194E) != 0 || rw(SEG_MAIN, 0x130C) == 1) return;
+    int n = (int16_t)rw(SEG_DATA, 0x22E0), row0 = cpu.di / 0x50;
+    if (n < 1 || row0 + n > 200) return;
+    uint32_t serial = begin_shape();
+    uint16_t seg = rw(SEG_DATA, 0x1958);
+    Page *pg = page_at(((uint32_t)(uint16_t)(seg - 0xA000) << 6) & (VGA_PIXELS - 1), 1);
+    if (!pg || !pg->px) return;
+    float xa = (float)(int16_t)rw(SEG_DATA, 0x22D4), xb = (float)(int16_t)rw(SEG_DATA, 0x22CC);
+    float step = (xb - xa) / (float)n, sx = (float)bw / 320.0f;
+    uint32_t left = serial << 9 | rb(SEG_DATA, cpu.si), right = serial << 9 | rb(SEG_DATA, (uint16_t)(cpu.si + 1));
+    int y0 = row0 * bh / 200, y1 = (row0 + n) * bh / 200;
+    for (int y = y0; y < y1; y++) {
+        float v = ((float)y + 0.5f) * 200.0f / (float)bh;      /* in rows */
+        float split = (xa + (v - (float)row0 - 0.5f) * step) * sx;
+        int x0 = (int)ceilf(split - 0.5f);
+        if (x0 < 0) x0 = 0;
+        if (x0 > bw) x0 = bw;
+        uint32_t *row = pg->px + (size_t)y * (size_t)bw;
+        for (int x = 0; x < x0; x++) row[x] = left;
+        for (int x = x0; x < bw; x++) row[x] = right;
+    }
+    horizon = 1;
 }
 
 /* 1000:73C9 / 1000:65B1: a polygon starts */

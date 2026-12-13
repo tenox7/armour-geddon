@@ -59,7 +59,8 @@ game ends".
 | M | mouse control ([3728] = 3, 1000:CBE2): the mouse moves the cockpit pointer |
 | K | keyboard control (1000:CBF6; mouse control instead if the stick-steering flag [3C02] is clear and Shift is not held) |
 | Shift+Ins | sets the stick-steering flag [3C02] (1000:BBC0, 3D15; from the code, did not take effect in a test) |
-| L | for aircraft (vehicle type 203h, 1000:C3BB; from the code, not tried) |
+| L | for aircraft (vehicle type 203h, 1000:C3BB; from the code, not tried): parks it on a free base lift it is low over (C3E4..C5F6: engine off, the lift taken) |
+| U | view range (detail level [B19C]) up; Shift+U down (1000:A801). The original has 0..6, 0..8 in training mode; here 0..12, kept in settings.ini (`src/game/viewrange.c`) |
 
 The keyboard ISR keeps a held-key table at [0B9D + scan code] (E0 arrows as 5C..5F);
 1000:3DD6 reads it once per frame. How the stick is read depends on the control setting

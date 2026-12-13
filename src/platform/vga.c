@@ -120,7 +120,11 @@ static void track_2d(uint32_t off, uint8_t planes, uint8_t bits)
 /* track_2d for the pixels of byte `off` that differ from `old` (the planes before) */
 static void track_changed(uint32_t off, uint8_t planes, const uint8_t *old)
 {
-    if (vga_3d && vga_3d()) return;
+    int k = vga_3d ? vga_3d() : 0;
+    if (k == VGA_3D_BG && vga.mode == 0x13)
+        for (int i = 0; i < 4; i++)
+            if (planes & (1 << i)) vga_bg[(off * 4 + (uint32_t)i) & (VGA_PIXELS - 1)] = vga.planes[i][off];
+    if (k) return;
     uint8_t changed_planes = 0, changed_bits = 0;
     for (int i = 0; i < 4; i++) {
         uint8_t d = (uint8_t)(old[i] ^ vga.planes[i][off]);
@@ -153,7 +157,9 @@ void vga_mem_write(uint32_t off, uint8_t val)
         if (vga.seq[2] & (1 << (off & 3))) {
             uint8_t old = vga.planes[off & 3][off >> 2];
             vga.planes[off & 3][off >> 2] = val;
-            if (old != val && (!vga_3d || !vga_3d())) {
+            int k = vga_3d ? vga_3d() : 0;
+            if (k == VGA_3D_BG) vga_bg[off] = val;
+            else if (!k && old != val) {
                 vga_last2d[off] = vga_serial;
                 vga_bg[off] = val;
             }

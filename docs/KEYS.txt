@@ -1,0 +1,68 @@
+Armour-Geddon - Keys
+====================
+
+In a vehicle
+------------
+S               engine on/off (the vehicle leaves the lift when the engine runs)
+= / -           throttle up / down (hold). Shift+= = full throttle.
+                Helicopter: collective (up / down)
+Arrow keys      stick. Left/right = turn. Down = nose up, Up = nose down
+, / .           helicopter: turn on the spot (tail rotor)
+Ctrl / Tab      gun up / down (Caps Lock = Ctrl)
+Q / A / Z       weapon slot 1 / 2 / 3. Choose a slot before you fire
+Enter           fire
+Space           right mouse button
+M               mouse control (mouse = stick, left button = fire)
+K               keyboard control
+1 to 9          navigation beacon
+F1 to F6        change to vehicle 1 to 6 (empty slot = equipment screen)
+U / Shift+U     view range up / down (levels 0 to 12; the game starts at 2;
+                remembered)
+L               aircraft: park on a base lift (fly low over a free lift;
+                stops the engine). From the code, not tested.
+(No landing gear key: the undercarriage is fixed.)
+
+Views (numeric keypad)
+----------------------
+Keypad 1 to 9   look in that direction (8 = ahead)
+Keypad 0        satellite view
+Keypad . (Del)  outside view
+(No keypad on a MacBook: use a USB keypad or a game controller.)
+
+Port keys (Mac: Control+Shift, not Command)
+-------------------------------------------
+Option+Return   full screen on/off (Windows: Alt+Enter)
+Ctrl+Shift+G    enhanced (HD) mode on/off
+Ctrl+Shift+V    VGA / EGA version
+Ctrl+Shift+M    release the mouse (click in the window to get it back)
+
+Cheats (Control+Shift, remembered)
+----------------------------------
+Ctrl+Shift+A    unlimited ammo, fuel and shield; night sight at night
+Ctrl+Shift+H    god mode: no damage, no destruction, no crashes
+Ctrl+Shift+S    unlimited supplies: all vehicles and weapons in stock
+
+Note: Ctrl also raises the gun. In a vehicle, these keys can move the gun a little.
+
+Game controller
+---------------
+Left stick      stick
+Right stick     mouse pointer
+A / B           left / right mouse button (click, fire)
+X               engine
+LT / RT         throttle down / up
+LB              next weapon slot
+Y               look ahead
+RB              outside view
+Back            satellite view
+D-pad           gun up/down, turn left/right
+Start           Esc
+
+Tips
+----
+Load weapons:   equipment screen: drag the vehicle into the vehicle box, drag
+                its weapons onto it, click "pilot vehicle".
+Fighter:        hold = for full throttle. At about 130 mph press Down to pull
+                up. Steer, or it runs off the runway.
+Helicopter:     hold = to climb straight up.
+Win:            drop a neutron bomb (from the stores) on the enemy keep.

@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "game/cheats.h"
+#include "game/viewrange.h"
 #include "game/enhanced.h"
 #include "game/modeswitch.h"
 #include "launcher.h"
@@ -164,6 +165,7 @@ int main(int argc, char **argv)
     cheat_ammo = getenv("AG_CHEAT_AMMO") != NULL;       /* the cheats (game/cheats.h) */
     cheat_god = getenv("AG_CHEAT_GOD") != NULL;
     cheat_supplies = getenv("AG_CHEAT_SUPPLIES") != NULL;
+    if (getenv("AG_DETAIL")) view_level = atoi(getenv("AG_DETAIL"));   /* the detail level (game/viewrange.h) */
     /* AG_ENHANCED=<w>x<h>: enhanced mode, screenshots also at that size (_hd) */
     int hd_w = 0, hd_h = 0;
     uint32_t *hd = NULL;

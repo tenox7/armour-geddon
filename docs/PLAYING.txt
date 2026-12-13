@@ -90,4 +90,6 @@ crt=0|1 in settings.ini. All these choices are remembered (settings.ini in %APPD
 Mac in ~/Library/Application Support/Psygnosis/Armour-Geddon).
 
 In a vehicle: S starts the engine, = and - set the throttle, the arrow keys are the
-stick (down pulls the nose up), Enter fires, keypad keys choose the view.
+stick (down pulls the nose up), Enter fires, keypad keys choose the view. U makes the
+view range larger, Shift+U smaller: levels 0 to 12 (the original stops at 6), kept in
+settings.ini as detail=N.

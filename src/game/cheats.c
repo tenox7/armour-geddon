@@ -21,6 +21,14 @@
  * 1BAA:2967, by the self-destruct key at 0800:C373 with [B70A] = FFFFh, and in a link
  * game at 1BAA:D0E0). 1BAA:149F is a second entry, past the message, which the hits
  * on things whose +C2 is a strength take when it falls below 0 (1BAA:0FD0, 2633).
+ * Crashes have their own ways, each with its message ([22F4]) and a new state in +0:
+ *   0800:DDFF HAS SUNK, 0800:DE07 CRASH LANDED: jumped to from the ground checks of
+ *        the vehicle's movement (0800:CDD1.., D666, D814..); they go on at 0800:2D90
+ *   1BAA:533B UNDERCARRIAGE COLLAPSED, 1BAA:5343 DESTROYED AFTER HEAVY LANDING: far
+ *        routines (0800:E1A3, E1A9)
+ *   1BAA:6364 DESTROYED AFTER COLLISION: a near routine of the collision table
+ *        (1BAA:6340), which ends in 1BAA:3C95
+ *   1BAA:3C95 makes the object at SI explode (+0 = 2Bh): a far routine
  *
  * The items in stock are records of [3BA0] (4Eh) bytes from DS:6CB4: 0..5 the vehicles,
  * 6..11h the weapons and the other equipment, 12h..15h the four minerals, 16h the
@@ -39,7 +47,8 @@
  *           the night sight as on (daylight.c). By day its colours are a pale green.
  * god:      in the cockpit, the shield is kept full and the damage cleared; and
  *           1BAA:145F and 149F return at once for the vehicle driven (not after a
- *           self-destruct, which the player asks for)
+ *           self-destruct, which the player asks for); so do the crashes: the
+ *           vehicle stays as it is, on the ground or in the water, and can go on
  * supplies: every frame, each vehicle, weapon and item is developed as 0800:E89D does
  *           it, and stocked: 99 of each vehicle, 999 of everything else; the minerals
  *           are kept at their most. The neutron bomb parts are left alone.
@@ -164,5 +173,15 @@ void cheats_probe_destroy(void)
     fprintf(stderr, "[cheat] vehicle %04X %s\n", cpu.si, saved ? "not destroyed (god mode)" : "destroyed");
     if (!saved) return;
     ret_far();
+    charge(4);
+}
+
+/* The crashes of the vehicle driven do not happen in god mode */
+void cheats_probe_crash(void)
+{
+    if (!cheat_god || cpu.ds != SEG_DATA || !cpu.si || cpu.si != rw(SEG_DATA, VEHICLE)) return;
+    if (cpu.cs == SEG_MAIN) cpu.ip = 0x2D90;            /* DDFF, DE07: on as after the crash */
+    else if (cpu.ip == 0x6364) ret_near();
+    else ret_far();                                     /* 533B, 5343, 3C95 */
     charge(4);
 }

@@ -48,9 +48,12 @@ const uint8_t *vga_row_dac(int y, int beam);
  * offset * 8 + bit (MSB first) in the planar 16 colour modes. For each pixel the
  * VGA keeps the colour of the last write that was not 3D drawing and the shape
  * serial (vga_serial) at that write. vga_3d, if set, tells whether the write being
- * made is 3D drawing; those leave the record alone. */
+ * made is 3D drawing; those leave the record alone, except VGA_3D_BG: the colour
+ * follows the write (the horizon, whose rows the same colours fill again later). */
 #define VGA_PIXELS 0x80000u
 extern uint32_t vga_serial;
+#define VGA_3D 1
+#define VGA_3D_BG 2
 extern int (*vga_3d)(void);
 extern uint32_t vga_last2d[VGA_PIXELS];
 extern uint8_t vga_bg[VGA_PIXELS];

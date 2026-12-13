@@ -48,6 +48,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "game/cheats.h"
+#include "game/viewrange.h"
 #include "game/enhanced.h"
 #include "game/modeswitch.h"
 #include "launcher.h"
@@ -158,6 +159,7 @@ static void settings_load(void)
         else if (sscanf(line, "cheat_god=%d", &v) == 1) cheat_god = v != 0;
         else if (sscanf(line, "cheat_shield=%d", &v) == 1) cheat_god = v != 0;      /* its first name */
         else if (sscanf(line, "cheat_supplies=%d", &v) == 1) cheat_supplies = v != 0;
+        else if (sscanf(line, "detail=%d", &v) == 1 && v >= 0 && v < VIEW_LEVELS) view_level = v;
         else if (sscanf(line, "mode=%d", &v) == 1 && v >= 0 && v <= 3) setting_mode[0] = (char)('0' + v);
         else if (!strncmp(line, "game_dir=", 9)) snprintf(setting_game_dir, sizeof setting_game_dir, "%s", line + 9);
         else if (!strncmp(line, "mt32_roms=", 10)) snprintf(setting_mt32_roms, sizeof setting_mt32_roms, "%s", line + 10);
@@ -177,6 +179,7 @@ static void settings_save(void)
     if (cheat_ammo) fprintf(f, "cheat_ammo=1\n");
     if (cheat_god) fprintf(f, "cheat_god=1\n");
     if (cheat_supplies) fprintf(f, "cheat_supplies=1\n");
+    if (view_level >= 0) fprintf(f, "detail=%d\n", view_level);
     fclose(f);
 }
 
@@ -717,6 +720,12 @@ int main(int argc, char **argv)
             target = vt0 + PIT_HZ / 70;
         }
         if (pc_run_until(target) < 0 && (!launch || pc_exited() < 0 || launcher_next(launch))) running = 0;
+        static int saved_level = -2;    /* the detail level (U key), kept */
+        if (saved_level == -2) saved_level = view_level;
+        if (view_level != saved_level) {
+            saved_level = view_level;
+            settings_save();
+        }
         if (modeswitch_service()) {     /* the game now runs in the other mode */
             setting_mode[0] = modeswitch_vga() ? '0' : modeswitch_ega_digit();
             settings_save();

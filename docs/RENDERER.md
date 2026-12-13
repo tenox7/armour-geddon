@@ -37,6 +37,13 @@ colour words (front, back; FFFF = side not drawn).
 Lines (e.g. the control tower's struts), dots and the sky/ground are drawn elsewhere and
 are not polygons.
 
+The sky and ground are 1BAA:4065: the horizon, a line from (`[22CC]`, `[22D0]`) to
+(`[22D4]`, `[22D8]`), is clipped to the view; the rows above it get one colour and the
+rows below another (4295), and each of the `[22E0]` rows it crosses is split at one x
+(4300, VGA rows at 4378: colour `[SI]` left, `[SI+1]` from the split on, the split
+stepping by (`[22CC]` - `[22D4]`) / `[22E0]` in 16.16). Level, as in a tank, there are no
+split rows; a banking aircraft has them.
+
 ## Enhanced mode (src/game/enhanced.c)
 
 Probes (natives of kind `RET_PROBE`, which observe and let the original continue) at
@@ -70,6 +77,14 @@ Because only changed pixels count, three things hide shapes that are no longer o
   page is 256.ENC's draw segment at CS:006E) hides everything drawn on it before.
 - Each screen start and each boarding (the switch probes in `modeswitch.c`) hides every
   shape drawn before (`enhanced_new_screen`).
+
+**Horizon.** A probe at 1BAA:4300 draws the split rows again (VGA only) with the split
+on the straight line through the original's splits at the rows' centres, so a banked
+horizon is an edge and not steps; the writes of 4378..43D3 then count as 3D, but they
+still set the pixel's 2D colour (`VGA_3D_BG`, not its serial). A 2D write is recorded
+only where it changes the pixel, and when the horizon moves, the bands fill those rows
+with the same two colours: without this the old horizon stayed in the records and
+showed through as steps and lines.
 
 Polygons from 73C9 are redrawn from their clipped 3D points, taken at 748C and projected
 like 732F but without rounding, so they move smoothly; 65B1's polygons only exist as

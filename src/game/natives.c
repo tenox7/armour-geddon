@@ -58,9 +58,10 @@ void native_alloc_bytes(void), native_print_string(void), native_print_byte(void
 void enhanced_probe_polygon_start(void), enhanced_probe_project(void), enhanced_probe_polygon(void);
 void enhanced_probe_dot_3d(void), enhanced_probe_post_3d(void), enhanced_probe_dot(void);
 void modeswitch_probe_sync(void), modeswitch_probe_screen(void), modeswitch_probe_board(void);
-void cheats_probe_destroy(void);
+void cheats_probe_destroy(void), cheats_probe_crash(void);
+void native_detail_level(void), viewrange_probe_cap(void), viewrange_probe_far_cells(void);
 void enhanced_probe_fill_start(void), enhanced_probe_line_3d(void), enhanced_probe_line(void), enhanced_probe_copy(void);
-void enhanced_probe_page_fill(void);
+void enhanced_probe_page_fill(void), enhanced_probe_horizon(void);
 void native_film_unpack(void);
 void fix_probe_launch_count_esdi(void), fix_probe_launch_count_unit(void);
 
@@ -261,6 +262,7 @@ const Native game_natives[] = {
     {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x5E36, enhanced_probe_dot_3d, RET_PROBE, "probe_dot_3d"},
     {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x5E74, enhanced_probe_post_3d, RET_PROBE, "probe_post_3d"},
     {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0x0705, enhanced_probe_copy, RET_PROBE, "probe_copy"},
+    {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x4300, enhanced_probe_horizon, RET_PROBE, "probe_horizon"},
     {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0x0661, enhanced_probe_page_fill, RET_PROBE, "probe_page_fill_0661"},
     {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0x07BB, enhanced_probe_page_fill, RET_PROBE, "probe_page_fill_07bb"},
     {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0x07D8, enhanced_probe_page_fill, RET_PROBE, "probe_page_fill_07d8"},
@@ -288,5 +290,15 @@ const Native game_natives[] = {
     /* god mode (cheats.c): returns at once for the vehicle driven, so it leaves the routine */
     {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x145F, cheats_probe_destroy, RET_PROBE, "cheat_destroy"},
     {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x149F, cheats_probe_destroy, RET_PROBE, "cheat_destroy_2"},
+    {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0xDDFF, cheats_probe_crash, RET_PROBE, "cheat_sunk"},
+    {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0xDE07, cheats_probe_crash, RET_PROBE, "cheat_crash_landed"},
+    {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x533B, cheats_probe_crash, RET_PROBE, "cheat_undercarriage"},
+    {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x5343, cheats_probe_crash, RET_PROBE, "cheat_heavy_landing"},
+    {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x6364, cheats_probe_crash, RET_PROBE, "cheat_collision"},
+    {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x3C95, cheats_probe_crash, RET_PROBE, "cheat_explode"},
+    /* the view range: more detail levels (viewrange.c) */
+    {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0xA835, native_detail_level, RET_NEAR, "detail_level"},
+    {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0xA81B, viewrange_probe_cap, RET_PROBE, "probe_detail_cap"},
+    {&recomp_program_armour, (uint32_t)SEG_MAIN << 16 | 0xA7FA, viewrange_probe_far_cells, RET_PROBE, "probe_far_cells"},
 };
 const unsigned game_native_count = sizeof game_natives / sizeof game_natives[0];

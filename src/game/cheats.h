@@ -16,4 +16,7 @@ int cheats_night_sight(void);
 /* Probe at 1BAA:145F and 149F, the routine that destroys a vehicle (natives.c). */
 void cheats_probe_destroy(void);
 
+/* Probes at the crashes: 0800:DDFF, DE07; 1BAA:533B, 5343, 6364, 3C95 (natives.c). */
+void cheats_probe_crash(void);
+
 #endif
