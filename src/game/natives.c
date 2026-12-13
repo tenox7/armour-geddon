@@ -58,6 +58,7 @@ void native_alloc_bytes(void), native_print_string(void), native_print_byte(void
 void enhanced_probe_polygon_start(void), enhanced_probe_project(void), enhanced_probe_polygon(void);
 void enhanced_probe_dot_3d(void), enhanced_probe_post_3d(void), enhanced_probe_dot(void);
 void modeswitch_probe_sync(void), modeswitch_probe_screen(void), modeswitch_probe_board(void);
+void cheats_probe_destroy(void);
 void enhanced_probe_fill_start(void), enhanced_probe_line_3d(void), enhanced_probe_line(void), enhanced_probe_copy(void);
 void enhanced_probe_page_fill(void);
 void native_film_unpack(void);
@@ -284,5 +285,8 @@ const Native game_natives[] = {
     {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x5580, modeswitch_probe_board, RET_PROBE, "probe_board_5580"},
     {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x5529, modeswitch_probe_board, RET_PROBE, "probe_board_5529"},
     {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x55D7, modeswitch_probe_board, RET_PROBE, "probe_board_55d7"},
+    /* god mode (cheats.c): returns at once for the vehicle driven, so it leaves the routine */
+    {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x145F, cheats_probe_destroy, RET_PROBE, "cheat_destroy"},
+    {&recomp_program_armour, (uint32_t)SEG_LOADER << 16 | 0x149F, cheats_probe_destroy, RET_PROBE, "cheat_destroy_2"},
 };
 const unsigned game_native_count = sizeof game_natives / sizeof game_natives[0];

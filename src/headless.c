@@ -20,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "game/cheats.h"
 #include "game/enhanced.h"
 #include "game/modeswitch.h"
 #include "launcher.h"
@@ -160,6 +161,9 @@ int main(int argc, char **argv)
     FILE *profile = getenv("AG_PROFILE") ? fopen(getenv("AG_PROFILE"), "w") : NULL;
     uint64_t profile_from = getenv("AG_PROFILE_FROM") ? (uint64_t)(atof(getenv("AG_PROFILE_FROM")) * 1e6) : 0;
     rt_interp_only = getenv("AG_INTERP_ONLY") != NULL;  /* testing the interpreter */
+    cheat_ammo = getenv("AG_CHEAT_AMMO") != NULL;       /* the cheats (game/cheats.h) */
+    cheat_god = getenv("AG_CHEAT_GOD") != NULL;
+    cheat_supplies = getenv("AG_CHEAT_SUPPLIES") != NULL;
     /* AG_ENHANCED=<w>x<h>: enhanced mode, screenshots also at that size (_hd) */
     int hd_w = 0, hd_h = 0;
     uint32_t *hd = NULL;

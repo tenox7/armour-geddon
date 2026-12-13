@@ -32,6 +32,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cheats.h"
 #include "enhanced.h"
 #include "launcher.h"
 #include "mode_map.h"
@@ -97,6 +98,7 @@ void modeswitch_probe_sync(void)
         dumped = 1;
         pc_dump(dump);
     }
+    cheats_frame(have_screen && screen.cs == SEG_MAIN && screen.ip == IN_VEHICLE);
     if (pending && have_screen) pc_break();     /* modeswitch_service runs next */
 }
 

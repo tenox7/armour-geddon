@@ -154,6 +154,7 @@ add_library(ag_core STATIC
     src/game/enhanced.c
     src/game/alloc_plan.c
     src/game/modeswitch.c
+    src/game/cheats.c
     src/game/mode_map.c
     ${AG_BLOCKS})
 target_include_directories(ag_core PUBLIC src src/recomp)

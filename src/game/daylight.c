@@ -13,7 +13,8 @@
  *   5364 colours_now      VGA set-up, 5325, then on into 5383
  *   5383 minute_colours   dawn and dusk steps by the minute tens, then 53DD
  *   53DD apply_colours    if [3D64]: by night when the player's vehicle [3D4C] has
- *                         +18 = 0 and +94 set, the A2F7 set when +18 = 2, else by day
+ *                         +18 = 0 and +94 set (or the ammo cheat at night, cheats.c),
+ *                         the A2F7 set when +18 = 2, else by day
  *   543F install_colours  54A2, then the set in use to DS:3E66
  *   54A2 sky_index        [3D7E] and [3D80] from the set in use
  *   5469 sky_update       4714 when [3D80] changed
@@ -23,6 +24,7 @@
  * AG_VERIFY=<name> compares each with the original.
  */
 #include "native.h"
+#include "cheats.h"
 
 #define HOUR            0x8C10          /* "HH" */
 #define MINUTE_TENS     0x8C13          /* u8 */
@@ -128,7 +130,7 @@ static int apply_colours(void)
     if (cpu.zf) {
         f_sub16(rw(cpu.ds, (uint16_t)(cpu.si + 0x94)), 0);
         work += 2;
-        night = !cpu.zf;
+        night = !cpu.zf || cheats_night_sight();
     }
     if (night) {
         cpu.ax = ds_w(NIGHT_SET);

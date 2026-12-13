@@ -2,7 +2,8 @@
  * Armour-Geddon on SDL3: runs the recompiled game in real time in a window.
  *
  * usage: armour-geddon [--game-dir DIR] [--fullscreen] [--mode N] [--enhanced on|off]
- *                      [--aspect on|off] [--scanlines on|off] [game_dir] [exe] [mode_digit]
+ *                      [--aspect on|off] [--scanlines on|off] [--cheat-ammo on|off]
+ *                      [--cheat-god on|off] [--cheat-supplies on|off] [game_dir] [exe] [mode_digit]
  *   --game-dir  the folder of the player's copy (ARMOUR, FILM, PSYG), as launchers give it:
  *               only read; what the game writes goes to Save next to the program (else to
  *               Game in the preference directory). Not found: exit code 1. A run-time
@@ -11,6 +12,9 @@
  *   --enhanced, --aspect, --scanlines  the enhanced mode, the 4:3 aspect ratio of the
  *               320x200 picture (off: square pixels, 16:10) and the CRT scanlines filter
  *               (crt.h), each remembered as if chosen in the window
+ *   --cheat-ammo, --cheat-god, --cheat-supplies  unlimited ammunition (fuel, shield,
+ *               night sight), god mode,
+ *               unlimited supplies (game/cheats.h; Ctrl+Shift+A, H, S), remembered as well
  *   game_dir    directory with the original game files (default: with the game built in
  *               (platform/gamefiles.h), a folder for what it writes in the preference
  *               directory; else this program's own directory if the game is there, else
@@ -43,6 +47,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include "game/cheats.h"
 #include "game/enhanced.h"
 #include "game/modeswitch.h"
 #include "launcher.h"
@@ -149,6 +154,10 @@ static void settings_load(void)
         if (sscanf(line, "enhanced=%d", &v) == 1) setting_enhanced = v != 0;
         else if (sscanf(line, "aspect=%d", &v) == 1) setting_aspect = v != 0;
         else if (sscanf(line, "crt=%d", &v) == 1) setting_crt = v != 0;
+        else if (sscanf(line, "cheat_ammo=%d", &v) == 1) cheat_ammo = v != 0;
+        else if (sscanf(line, "cheat_god=%d", &v) == 1) cheat_god = v != 0;
+        else if (sscanf(line, "cheat_shield=%d", &v) == 1) cheat_god = v != 0;      /* its first name */
+        else if (sscanf(line, "cheat_supplies=%d", &v) == 1) cheat_supplies = v != 0;
         else if (sscanf(line, "mode=%d", &v) == 1 && v >= 0 && v <= 3) setting_mode[0] = (char)('0' + v);
         else if (!strncmp(line, "game_dir=", 9)) snprintf(setting_game_dir, sizeof setting_game_dir, "%s", line + 9);
         else if (!strncmp(line, "mt32_roms=", 10)) snprintf(setting_mt32_roms, sizeof setting_mt32_roms, "%s", line + 10);
@@ -165,10 +174,31 @@ static void settings_save(void)
             setting_crt);
     if (setting_game_dir[0]) fprintf(f, "game_dir=%s\n", setting_game_dir);
     if (setting_mt32_roms[0]) fprintf(f, "mt32_roms=%s\n", setting_mt32_roms);
+    if (cheat_ammo) fprintf(f, "cheat_ammo=1\n");
+    if (cheat_god) fprintf(f, "cheat_god=1\n");
+    if (cheat_supplies) fprintf(f, "cheat_supplies=1\n");
     fclose(f);
 }
 
-static uint64_t note_until;             /* "HD ON" / "HD OFF" shows until then */
+static uint64_t note_until;             /* note_text (a switch, confirmed) shows until then */
+static char note_text[32];
+
+static void show_note(const char *text)
+{
+    snprintf(note_text, sizeof note_text, "%s", text);
+    note_until = SDL_GetTicksNS() + 1500000000ull;
+}
+
+/* Ctrl+Shift+A / H / S: the cheats (game/cheats.h), remembered */
+static void toggle_cheat(int *cheat, const char *name)
+{
+    char text[32];
+    *cheat = !*cheat;
+    settings_save();
+    snprintf(text, sizeof text, "%s %s", name, *cheat ? "ON" : "OFF");
+    SDL_Log("cheat: %s", text);
+    show_note(text);
+}
 
 /* The HD button, a pad's Back + Start, Ctrl+Shift+G: enhanced mode on or off, kept for the next run */
 static void toggle_enhanced(void)
@@ -177,7 +207,7 @@ static void toggle_enhanced(void)
     setting_enhanced = enhanced_enabled();
     settings_save();
     SDL_Log("enhanced mode %s", setting_enhanced ? "on" : "off");
-    note_until = SDL_GetTicksNS() + 1500000000ull;
+    show_note(setting_enhanced ? "HD ON" : "HD OFF");
 }
 
 /* A default path: relative to the current directory (the repository), or else to
@@ -391,7 +421,10 @@ static void usage(void)
            "  --mode N        0 = VGA 256 colours, 1-3 = the 16-colour modes (2 without the intro)\n"
            "  --enhanced on|off  the 3D view at the window's resolution (Ctrl+Shift+G switches)\n"
            "  --aspect on|off    320x200 shown at 4:3 as on a CRT (on), or with square pixels\n"
-           "  --scanlines on|off the CRT scanlines filter\n");
+           "  --scanlines on|off the CRT scanlines filter\n"
+           "  --cheat-ammo on|off   unlimited ammunition, fuel and shield, night sight at night (Ctrl+Shift+A)\n"
+           "  --cheat-god on|off    god mode: the vehicle cannot be damaged or destroyed (Ctrl+Shift+H)\n"
+           "  --cheat-supplies on|off  all vehicles and weapons developed and in stock (Ctrl+Shift+S)\n");
 }
 
 int main(int argc, char **argv)
@@ -412,6 +445,15 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--enhanced") && i + 1 < argc) {
             const char *v = argv[++i];  /* on|off, kept as if switched with Ctrl+Shift+G */
             setting_enhanced = !strcmp(v, "on") || !strcmp(v, "1");
+            settings_save();
+        }
+        else if ((!strcmp(argv[i], "--cheat-ammo") || !strcmp(argv[i], "--cheat-god")
+                  || !strcmp(argv[i], "--cheat-supplies")) && i + 1 < argc) {
+            int on = !strcmp(argv[i + 1], "on") || !strcmp(argv[i + 1], "1");
+            if (argv[i][8] == 'a') cheat_ammo = on;
+            else if (argv[i][8] == 'g') cheat_god = on;
+            else cheat_supplies = on;
+            i++;
             settings_save();
         }
         else if ((!strcmp(argv[i], "--aspect") || !strcmp(argv[i], "--scanlines")) && i + 1 < argc) {
@@ -600,6 +642,15 @@ int main(int argc, char **argv)
                     if (down && !ev.key.repeat) modeswitch_request();
                     continue;
                 }
+                if ((ev.key.scancode == SDL_SCANCODE_A || ev.key.scancode == SDL_SCANCODE_H
+                     || ev.key.scancode == SDL_SCANCODE_S) && (ev.key.mod & SDL_KMOD_CTRL) && (ev.key.mod & SDL_KMOD_SHIFT)) {
+                    if (down && !ev.key.repeat) {
+                        if (ev.key.scancode == SDL_SCANCODE_A) toggle_cheat(&cheat_ammo, "UNLIMITED AMMO FUEL SHIELD");
+                        else if (ev.key.scancode == SDL_SCANCODE_H) toggle_cheat(&cheat_god, "GOD MODE");
+                        else toggle_cheat(&cheat_supplies, "UNLIMITED SUPPLIES");
+                    }
+                    continue;
+                }
                 if (ev.key.scancode == SDL_SCANCODE_M && (ev.key.mod & SDL_KMOD_CTRL) && (ev.key.mod & SDL_KMOD_SHIFT)) {
                     if (down && captured) {
                         SDL_SetWindowRelativeMouseMode(win, false);
@@ -751,8 +802,8 @@ int main(int argc, char **argv)
         SDL_RenderClear(ren);
         SDL_RenderTexture(ren, shown, NULL, &dst);
         touch_draw(ren, ow, oh);           /* (before the script, so P shows the buttons) */
-        if (SDL_GetTicksNS() < note_until) {    /* the enhanced mode switch, confirmed */
-            const char *note = enhanced_enabled() ? "HD ON" : "HD OFF";
+        if (SDL_GetTicksNS() < note_until) {    /* a switch, confirmed */
+            const char *note = note_text;
             float s = fmaxf(2, floorf(dst.h / 200));
             float tw = (float)strlen(note) * 8 * s, th = 8 * s;
             SDL_FRect box = {dst.x + (dst.w - tw) / 2 - s * 4, dst.y + dst.h / 2 - th / 2 - s * 4, tw + s * 8, th + s * 8};
